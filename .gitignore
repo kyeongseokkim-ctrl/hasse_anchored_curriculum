@@ -1,0 +1,15 @@
+**/datasets/
+**/runs/
+**/aux_pairs/
+**/__pycache__/
+**/.cache/
+**/logs/
+**/wandb/
+etc/
+*.pyc
+*.pt
+*.pth
+*.ckpt
+*.bin
+*.onnx
+*.safetensors

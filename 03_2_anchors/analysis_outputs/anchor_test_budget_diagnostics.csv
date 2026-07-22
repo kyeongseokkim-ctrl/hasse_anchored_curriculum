@@ -1,0 +1,17 @@
+data_seed,train_seed,num_hasse_pairs,num_nonhasse_rnd_backbone_pairs,num_nonhasse_smallgap_backbone_pairs,num_rnd_backbone_pairs,num_smallgap_backbone_pairs,num_aux_unc,num_aux_mis,num_aux_rnd,num_aux_ext,nonhasse_rnd_backbone_count_match,nonhasse_smallgap_backbone_count_match,rnd_backbone_count_match,smallgap_backbone_count_match,hasse_ext_count_match,warm_nonhasse_rnd_backbone_overlap,warm_nonhasse_smallgap_backbone_overlap,warm_rnd_backbone_overlap,warm_smallgap_backbone_overlap,hasse_nonhasse_rnd_backbone_overlap,hasse_nonhasse_smallgap_backbone_overlap,hasse_rnd_backbone_overlap,hasse_smallgap_backbone_overlap,aux_nonhasse_rnd_backbone_overlap,aux_nonhasse_smallgap_backbone_overlap,aux_rnd_backbone_overlap,aux_smallgap_backbone_overlap,num_phase3_nonhasse_rnd_backbone_fallback_movies,num_phase3_nonhasse_smallgap_backbone_fallback_movies,num_phase3_rnd_backbone_fallback_movies,num_phase3_smallgap_backbone_fallback_movies,phase3_nonhasse_smallgap_min_gap,phase3_nonhasse_smallgap_max_gap,phase3_smallgap_min_gap,phase3_smallgap_max_gap
+seed_41,train_seed_41,45000,45000,45000,45000,45000,9266,9266,9266,9266,True,True,True,True,True,,0,0,,,15000,10548,,,0,0,,,0,0,,1,3,,
+seed_41,train_seed_42,45000,45000,45000,45000,45000,8635,8635,8635,8635,True,True,True,True,True,,,0,0,,,10383,15000,,,0,0,,,0,0,,,1,3
+seed_41,train_seed_43,45000,45000,45000,45000,45000,8550,8550,8550,8550,True,True,True,True,True,,,0,0,,,10509,15000,,,0,0,,,0,0,,,1,3
+seed_41,train_seed_44,45000,45000,45000,45000,45000,9555,9555,9555,9555,True,True,True,True,True,,,0,0,,,10603,15000,,,0,0,,,0,0,,,1,3
+seed_42,train_seed_41,45000,45000,45000,45000,45000,9457,9457,9457,9457,True,True,True,True,True,,0,0,,,15000,10627,,,0,0,,,0,0,,1,3,,
+seed_42,train_seed_42,45000,45000,45000,45000,45000,8916,8916,8916,8916,True,True,True,True,True,,0,0,,,15000,10471,,,0,0,,,0,0,,1,3,,
+seed_42,train_seed_43,45000,45000,45000,45000,45000,8366,8366,8366,8366,True,True,True,True,True,,0,0,,,15000,10490,,,0,0,,,0,0,,1,3,,
+seed_42,train_seed_44,45000,45000,45000,45000,45000,8565,8565,8565,8565,True,True,True,True,True,,0,0,,,15000,10260,,,0,0,,,0,0,,1,3,,
+seed_43,train_seed_41,45000,45000,45000,45000,45000,8332,8332,8332,8332,True,True,True,True,True,,,0,0,,,10326,15000,,,0,0,,,0,0,,,1,3
+seed_43,train_seed_42,45000,45000,45000,45000,45000,8242,8242,8242,8242,True,True,True,True,True,,,0,0,,,10215,15000,,,0,0,,,0,0,,,1,3
+seed_43,train_seed_43,45000,45000,45000,45000,45000,9782,9782,9782,9782,True,True,True,True,True,,,0,0,,,10547,15000,,,0,0,,,0,0,,,1,3
+seed_43,train_seed_44,45000,45000,45000,45000,45000,8219,8219,8219,8219,True,True,True,True,True,,,0,0,,,10352,15000,,,0,0,,,0,0,,,1,3
+seed_44,train_seed_41,45000,45000,45000,45000,45000,9013,9013,9013,9013,True,True,True,True,True,,,0,0,,,10545,15000,,,0,0,,,0,0,,,1,3
+seed_44,train_seed_42,45000,45000,45000,45000,45000,8599,8599,8599,8599,True,True,True,True,True,,,0,0,,,10340,15000,,,0,0,,,0,0,,,1,3
+seed_44,train_seed_43,45000,45000,45000,45000,45000,9605,9605,9605,9605,True,True,True,True,True,,,0,0,,,10545,15000,,,0,0,,,0,0,,,1,3
+seed_44,train_seed_44,45000,45000,45000,45000,45000,9729,9729,9729,9729,True,True,True,True,True,,,0,0,,,10539,15000,,,0,0,,,0,0,,,1,3

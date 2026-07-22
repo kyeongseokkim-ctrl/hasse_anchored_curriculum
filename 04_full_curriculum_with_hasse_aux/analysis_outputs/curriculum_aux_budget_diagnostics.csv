@@ -1,0 +1,17 @@
+data_seed,train_seed,num_hasse_pairs,num_aux_unc,num_aux_mis,num_aux_rnd,num_aux_ext,num_random_hasse_aux_budget_pairs,matched_n_total,num_mis_available,num_unc_available,random_hasse_aux_budget_count_match,hasse_ext_count_match,warm_random_random_hasse_aux_budget_overlap
+seed_41,train_seed_41,45000,9266,9266,9266,9266,54266,9266,9266,45000,True,True,0
+seed_41,train_seed_42,45000,8635,8635,8635,8635,53635,8635,8635,45000,True,True,0
+seed_41,train_seed_43,45000,8550,8550,8550,8550,53550,8550,8550,45000,True,True,0
+seed_41,train_seed_44,45000,9555,9555,9555,9555,54555,9555,9555,45000,True,True,0
+seed_42,train_seed_41,45000,9457,9457,9457,9457,54457,9457,9457,45000,True,True,0
+seed_42,train_seed_42,45000,8916,8916,8916,8916,53916,8916,8916,45000,True,True,0
+seed_42,train_seed_43,45000,8366,8366,8366,8366,53366,8366,8366,45000,True,True,0
+seed_42,train_seed_44,45000,8565,8565,8565,8565,53565,8565,8565,45000,True,True,0
+seed_43,train_seed_41,45000,8332,8332,8332,8332,53332,8332,8332,45000,True,True,0
+seed_43,train_seed_42,45000,8242,8242,8242,8242,53242,8242,8242,45000,True,True,0
+seed_43,train_seed_43,45000,9782,9782,9782,9782,54782,9782,9782,45000,True,True,0
+seed_43,train_seed_44,45000,8219,8219,8219,8219,53219,8219,8219,45000,True,True,0
+seed_44,train_seed_41,45000,9013,9013,9013,9013,54013,9013,9013,45000,True,True,0
+seed_44,train_seed_42,45000,8599,8599,8599,8599,53599,8599,8599,45000,True,True,0
+seed_44,train_seed_43,45000,9605,9605,9605,9605,54605,9605,9605,45000,True,True,0
+seed_44,train_seed_44,45000,9729,9729,9729,9729,54729,9729,9729,45000,True,True,0
