@@ -1,0 +1,8 @@
+name: warmup
+conditions:
+  - name: rnd-hasse
+    stages: [{data: rnd, budget: middle}, {data: hasse, budget: end}]
+  - name: rnd-rnd
+    stages: [{data: rnd, budget: middle}, {data: rnd, budget: end}]
+  - name: rnd-ext
+    stages: [{data: rnd, budget: middle}, {data: ext, budget: end}]

@@ -1,0 +1,21 @@
+name: full
+branch_after: 2
+schedule:
+  planned_updates: 4377
+  warmup_updates: 262
+prefix:
+  - {data: ext, budget: start}
+  - {data: rnd, budget: middle}
+conditions:
+  - name: hasse-one
+    stages: [{data: hasse, budget: end}]
+  - name: hasse-match
+    stages: [{data: hasse, budget: final, sampling: repeat}]
+  - name: hasse-rnd
+    stages: [{parts: [{data: hasse, budget: end}, {data: aux-rnd, budget: aux}]}]
+  - name: hasse-ext
+    stages: [{parts: [{data: hasse, budget: end}, {data: aux-ext, budget: aux}]}]
+  - name: hasse-unc
+    stages: [{parts: [{data: hasse, budget: end}, {data: aux-unc, budget: aux}]}]
+  - name: hasse-mis
+    stages: [{parts: [{data: hasse, budget: end}, {data: aux-mis, budget: aux}]}]

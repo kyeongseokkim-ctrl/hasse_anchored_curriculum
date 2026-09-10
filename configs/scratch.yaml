@@ -1,0 +1,11 @@
+name: scratch
+eval:
+  early_every_steps: 10
+  early_until_step: 100
+conditions:
+  - name: ext
+    stages: [{data: ext, budget: end}]
+  - name: rnd
+    stages: [{data: rnd, budget: end}]
+  - name: hasse
+    stages: [{data: hasse, budget: end}]

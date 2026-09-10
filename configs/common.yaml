@@ -1,0 +1,65 @@
+seeds:
+  data: [41, 42, 43, 44]
+  train: [41, 42, 43, 44]
+
+data:
+  train_movies: 50
+  test_movies: 20
+  tags_per_movie: 100
+  tiers: 10
+
+model:
+  name: roberta-base
+  revision: e2da8e2f811d1448a5b465c236feacd80ffbac7b
+  max_length: 96
+
+train:
+  batch_size: 32
+  eval_batch_size: 64
+  score_batch_size: 64
+  learning_rate: 0.00005
+  weight_decay: 0.01
+  warmup_ratio: 0.06
+  gradient_clip: 1.0
+  epochs_per_stage: 1
+
+eval:
+  full_pairs: 90000
+  gap1_pairs: 18000
+  intermediate_pairs: 10000
+  every_steps: 100
+  metrics: [full, gap1, spearman, kendall, ndcg10, ndcg20]
+
+selectors:
+  ext:
+    order: gap_desc
+    tie_break: uniform
+  hasse:
+    gap: 1
+  smallgap:
+    min_gap: 1
+    max_gap: 3
+
+# Data choice and training amount are deliberately independent. Start and end
+# controls match the natural Ext and Hasse sets. Middle and Aux budgets are
+# free experiment settings rather than consequences of either selector.
+budgets:
+  start:
+    type: selector_size
+    selector: ext
+  middle:
+    type: per_movie
+    value: 900
+  end:
+    type: selector_size
+    selector: hasse
+  aux:
+    type: per_movie_rule
+    rule: min
+    values:
+      - mis_count
+      - unc_q25_count
+    uncertainty_quantile: 0.25
+  final:
+    type: sum
+    values: [end, aux]

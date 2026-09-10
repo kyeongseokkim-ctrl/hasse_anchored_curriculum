@@ -1,0 +1,41 @@
+name: anchor
+branch_after: 2
+schedule:
+  planned_updates: 4377
+  warmup_updates: 262
+prefix:
+  - {data: ext, budget: start}
+  - {data: rnd, budget: middle}
+conditions:
+  - name: nonhasse-rnd-unc
+    stages: [{parts: [{data: nonhasse-rnd, budget: end}, {data: aux-unc, budget: aux}]}]
+  - name: nonhasse-rnd-mis
+    stages: [{parts: [{data: nonhasse-rnd, budget: end}, {data: aux-mis, budget: aux}]}]
+  - name: nonhasse-rnd-rnd
+    stages: [{parts: [{data: nonhasse-rnd, budget: end}, {data: aux-rnd, budget: aux}]}]
+  - name: nonhasse-rnd-ext
+    stages: [{parts: [{data: nonhasse-rnd, budget: end}, {data: aux-ext, budget: aux}]}]
+  - name: nonhasse-smallgap-unc
+    stages: [{parts: [{data: nonhasse-smallgap, budget: end}, {data: aux-unc, budget: aux}]}]
+  - name: nonhasse-smallgap-mis
+    stages: [{parts: [{data: nonhasse-smallgap, budget: end}, {data: aux-mis, budget: aux}]}]
+  - name: nonhasse-smallgap-rnd
+    stages: [{parts: [{data: nonhasse-smallgap, budget: end}, {data: aux-rnd, budget: aux}]}]
+  - name: nonhasse-smallgap-ext
+    stages: [{parts: [{data: nonhasse-smallgap, budget: end}, {data: aux-ext, budget: aux}]}]
+  - name: rnd-unc
+    stages: [{parts: [{data: rnd, budget: end}, {data: aux-unc, budget: aux}]}]
+  - name: rnd-mis
+    stages: [{parts: [{data: rnd, budget: end}, {data: aux-mis, budget: aux}]}]
+  - name: rnd-rnd
+    stages: [{parts: [{data: rnd, budget: end}, {data: aux-rnd, budget: aux}]}]
+  - name: rnd-ext
+    stages: [{parts: [{data: rnd, budget: end}, {data: aux-ext, budget: aux}]}]
+  - name: smallgap-unc
+    stages: [{parts: [{data: smallgap, budget: end}, {data: aux-unc, budget: aux}]}]
+  - name: smallgap-mis
+    stages: [{parts: [{data: smallgap, budget: end}, {data: aux-mis, budget: aux}]}]
+  - name: smallgap-rnd
+    stages: [{parts: [{data: smallgap, budget: end}, {data: aux-rnd, budget: aux}]}]
+  - name: smallgap-ext
+    stages: [{parts: [{data: smallgap, budget: end}, {data: aux-ext, budget: aux}]}]

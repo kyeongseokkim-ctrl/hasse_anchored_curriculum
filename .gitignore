@@ -1,15 +1,13 @@
-**/datasets/
-**/runs/
-**/aux_pairs/
-**/__pycache__/
-**/.cache/
-**/logs/
-**/wandb/
-etc/
-*.pyc
-*.pt
-*.pth
-*.ckpt
-*.bin
-*.onnx
-*.safetensors
+__pycache__/
+.pytest_cache/
+.venv/
+
+# Generated or licensed data and experiment artifacts
+data/
+runs/
+results/
+
+# Local editor and OS files
+.DS_Store
+.idea/
+.vscode/

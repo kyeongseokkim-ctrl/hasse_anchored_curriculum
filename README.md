@@ -1,111 +1,89 @@
-# Hasse-Anchored Curriculum Experiments
+# Hasse Curriculum Learning
 
-This directory is the release-oriented experiment package for the paper. The
-main folders are numbered to match the experiment order in the manuscript.
+Minimal reproduction code for the MovieLens experiments in
+*Hasse-Anchored Curriculum for Pairwise Preference Learning*.
 
-The package includes the scripts needed to rebuild each experiment, the
-analysis CSV/Markdown outputs used for the paper tables, and the plot artifacts
-used for the paper figures. Large machine-specific artifacts such as generated
-datasets, training runs, checkpoints, and Python caches are ignored by
-`.gitignore` and should be omitted from release archives unless generated
-artifacts are intentionally bundled.
+## Layout
 
-The MovieLens 25M source files are not redistributed in this package. Download
-MovieLens 25M separately and pass its directory with `--ml25m-dir`; the expected
-files are `movies.csv`, `genome-tags.csv`, and `genome-scores.csv`.
+```text
+configs/   experiment definitions
+hasse/     data construction, selection, training, and evaluation code
+tests/     fast checks that do not require model training
+data/      generated datasets (ignored)
+runs/      checkpoints and per-run metrics (ignored)
+```
 
-## Paper Experiment Mapping
+The six experiment names follow the manuscript:
 
-| Paper section | Folder |
+| Name | Comparison |
 | --- | --- |
-| Experiment 1.1: Hasse from Scratch | `01_1_hasse_from_scratch` |
-| Experiment 1.2: Hasse after Warm-Up | `01_2_hasse_after_warmup` |
-| Experiment 2: Base Curriculum Ordering | `02_base_curriculum_ordering` |
-| Experiment 3.1: Aux-Only Continuation | `03_1_aux_only_continuation` |
-| Experiment 3.2: Hasse versus Other Anchors | `03_2_anchors` |
-| Experiment 4: Full Curriculum with Hasse+Aux | `04_full_curriculum_with_hasse_aux` |
-| Experiment 5.1: Short Warm-Up Reinitialized Ablation | `05_1_short_warmup_reinitialized_ablation` |
-| Experiment 5.2: Longer Warm-Up Reinitialized Ablation | `05_2_long_warmup_reinitialized_ablation` |
+| `scratch` | Ext, Rnd, and Hasse from pretrained initialization |
+| `warmup` | Rnd followed by Hasse, Rnd, or Ext |
+| `base` | Four Ext/Rnd/Hasse curriculum orderings |
+| `aux` | Aux-only continuation after Ext-Rnd |
+| `anchor` | Hasse versus matched control anchors |
+| `full` | Hasse-only and Hasse+Aux continuation |
 
-Shared training and plotting utilities live in `common/`. Paper figures live in
-`figures/`, with folder names matching the experiment folders above.
+## Setup
 
-## Plot Scripts
-
-Experiment-specific plot scripts:
-
-- `01_1_hasse_from_scratch/scripts/plot_no_curriculum.py`
-- `01_2_hasse_after_warmup/scripts/plot_anchor.py`
-- `03_1_aux_only_continuation/scripts/plot_no_anchor.py`
-- `03_2_anchors/scripts/plot_anchor_test.py`
-
-Shared plot helpers:
-
-- `common/plot_step_trajectories.py`
-- `common/combine_step_figures.py`
-
-The remaining figure folders are generated from analysis outputs using these
-shared helpers or from the included analysis CSV files.
-
-## Basic Usage
-
-Install the base dependencies:
+The release was tested with Python 3.10 and the versions pinned in
+`requirements.txt`.
 
 ```bash
+python -m venv .venv
+source .venv/bin/activate
 pip install -r requirements.txt
+python -m pytest -q
 ```
 
-For LoRA experiments:
+## Build the shared data
+
+Download and extract MovieLens 25M. From the repository root, build the four
+paper data seeds with:
 
 ```bash
-pip install -r requirements-lora.txt
+python -m hasse.data --source path/to/ml-25m --seeds 41,42,43,44
 ```
 
-Each experiment folder contains a local `README.md` and scripts. Most scripts
-expect the MovieLens 25M directory to be supplied with `--ml25m-dir`.
+Each seed produces only four files:
 
-For a small sanity check, run one seed pair before launching the full grid:
+```text
+data/movie/d41/
+├── items.jsonl
+├── train.jsonl
+├── test.jsonl
+└── meta.json
+```
+
+`train.jsonl` is the complete training comparison graph. Ext, Rnd, Hasse,
+Aux, and control anchors are selected from it at experiment preparation time
+instead of being stored as many long, experiment-specific filenames.
+
+## Run one condition
+
+After building a data seed, run one matched experiment cell with:
 
 ```bash
-cd 01_1_hasse_from_scratch
-python3 scripts/run_no_curriculum_grid.py \
-  --data-seeds 41 \
-  --train-seeds 41 \
-  --ml25m-dir /path/to/ml-25m \
-  --eval-every-steps 100 \
-  --intermediate-max-eval-pairs 10000 \
-  --intermediate-skip-ranking-metrics \
-  --local-files-only \
-  --analyze
+python -m hasse.run base ext-rnd-hasse \
+  --data-seed 41 --train-seed 41 \
+  --device cuda:0
 ```
 
-## Large Artifacts
+Outputs are written to `runs/<experiment>/<condition>/d<data-seed>/t<train-seed>/`.
+Add `--save-model` only when the final checkpoint itself is needed.
 
-The following machine-specific or large generated artifacts are intentionally
-ignored by version control and should normally be omitted from release archives:
+The pretrained model is pinned in `configs/common.yaml`. Use
+`--local-files-only` when the corresponding checkpoint is already available
+in the local Hugging Face cache.
 
-- `datasets/`
-- `runs/`
-- `aux_pairs/`
-- `.cache/`, `logs/`, and `wandb/`
-- model checkpoints and optimizer states
-- Python cache directories
+Each YAML file in `configs/` lists the condition names for that experiment.
+Run the desired conditions over data seeds 41--44 and training seeds 41--44
+to reproduce the matched evaluation grid.
 
-Run the corresponding experiment scripts to regenerate those artifacts locally.
+## Reproducibility
 
-## Reproducibility Notes
-
-The included analysis CSV files contain the numeric outputs used to produce the
-paper tables and figures. Path-like columns in those CSV files are descriptive
-only; they may use placeholders such as `<LOCAL_EXPERIMENT_ROOT>` rather than
-machine-specific absolute paths.
-
-The base requirements are intentionally lightweight. For exact reproduction,
-record the Python, CUDA, PyTorch, and Transformers versions used in your local
-environment alongside any newly generated results.
-
-## Citation
-
-Please cite the accompanying paper if you use this code or the released
-experimental outputs. A machine-readable citation template is provided in
-`CITATION.cff`.
+Pair selection, data-loader shuffling, and model initialization are seeded.
+Each run records its resolved configuration, stage sizes, ordered-selection
+hashes, learning-rate schedule, intermediate evaluations, and final metrics.
+Generated data, model checkpoints, and run outputs are excluded from version
+control.

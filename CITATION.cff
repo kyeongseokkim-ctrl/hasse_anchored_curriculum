@@ -1,9 +1,9 @@
 cff-version: 1.2.0
-message: "If you use this code or the released experimental outputs, please cite the accompanying paper."
+message: "If you use this code, please cite the accompanying paper."
 title: "Hasse-Anchored Curriculum for Pairwise Preference Learning"
+type: software
 authors:
   - family-names: "Anonymous"
     given-names: "Authors"
-year: 2026
-repository-code: "https://github.com/your-org/hasse-anchored-curriculum"
+repository-code: "https://github.com/GGYLVLV/hasse_anchored_curriculum"
 license: "MIT"

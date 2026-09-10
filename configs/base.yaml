@@ -1,0 +1,13 @@
+name: base
+schedule:
+  planned_updates: 2971
+  warmup_updates: 178
+conditions:
+  - name: ext-rnd-hasse
+    stages: [{data: ext, budget: start}, {data: rnd, budget: middle}, {data: hasse, budget: end}]
+  - name: ext-rnd-rnd
+    stages: [{data: ext, budget: start}, {data: rnd, budget: middle}, {data: rnd, budget: end}]
+  - name: rnd-rnd-hasse
+    stages: [{data: rnd, budget: start}, {data: rnd, budget: middle}, {data: hasse, budget: end}]
+  - name: rnd-rnd-rnd
+    stages: [{data: rnd, budget: start}, {data: rnd, budget: middle}, {data: rnd, budget: end}]
