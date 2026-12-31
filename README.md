@@ -119,6 +119,7 @@ When excluding earlier stages and all four Aux sets leaves fewer than 900
 pairs for a movie, NonHasseSmallGap samples from all gap-2 and gap-3 pairs
 to match the budget. Across 16 seed combinations, the mean share of anchor
 pairs also in Aux was 3.20% for Unc, 3.32% for Mis, 1.68% for Rnd, and 0% for Ext.
+No other anchor shared a pair with any Aux set in any of the 16 seed combinations.
 
 ### Run and check the grid
 
