@@ -77,6 +77,28 @@ def score_pairs(pairs: list[Pair], scores: Mapping[ItemKey, float]) -> list[Pair
     return result
 
 
+def switch_metrics(pairs: list[Pair], scores: Scores) -> dict[str, float | int]:
+    """Logistic gradient factors over the full training graph at the Rnd switch."""
+    margins: dict[int, list[float]] = defaultdict(list)
+    for row in pairs:
+        movie = str(row["movie_id"])
+        delta = scores[movie, str(row["pos_tag_id"])] - scores[movie, str(row["neg_tag_id"])]
+        margins[int(row["tier_gap"])].append(delta)
+
+    def slope(delta: float) -> float:
+        z = math.exp(-abs(delta))
+        return (z if delta >= 0 else 1.0) / (1.0 + z)
+
+    result = {}
+    for gap, values in sorted(margins.items()):
+        n = len(values)
+        result[f"switch_num_pairs_gap_{gap}"] = n
+        result[f"switch_margin_mean_gap_{gap}"] = sum(values) / n
+        result[f"switch_slope_mean_gap_{gap}"] = sum(map(slope, values)) / n
+        result[f"switch_positive_margin_rate_gap_{gap}"] = sum(v > 0 for v in values) / n
+    return result
+
+
 def pair_accuracy_by_gap(
     pairs: list[Pair],
     scores: Mapping[ItemKey, float],

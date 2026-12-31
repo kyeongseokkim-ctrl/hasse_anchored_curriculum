@@ -1,5 +1,10 @@
 name: anchor
 branch_after: 2
+groups:
+  - order: [nonhasse-rnd-unc, nonhasse-rnd-mis, nonhasse-rnd-rnd, nonhasse-rnd-ext]
+  - order: [nonhasse-smallgap-unc, nonhasse-smallgap-mis, nonhasse-smallgap-rnd, nonhasse-smallgap-ext]
+  - order: [rnd-unc, rnd-mis, rnd-rnd, rnd-ext]
+  - order: [smallgap-unc, smallgap-mis, smallgap-rnd, smallgap-ext]
 schedule:
   planned_updates: 4377
   warmup_updates: 262

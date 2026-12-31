@@ -86,12 +86,12 @@ def make_loader(
     *,
     max_length: int,
     batch_size: int,
-    seed: int,
+    seed: int | None,
 ) -> DataLoader:
     """Build a reproducibly shuffled loader for one stage."""
 
-    generator = torch.Generator()
-    generator.manual_seed(seed)
+    # Scratch originally used the global stream after head initialization.
+    generator = None if seed is None else torch.Generator().manual_seed(seed)
 
     def collate(batch: list[Mapping[str, str]]) -> Mapping[str, torch.Tensor]:
         return collate_pairs(batch, tokenizer, max_length)
@@ -164,7 +164,8 @@ def train_stage(
     passes: int = 1,
     gradient_clip: float = 1.0,
     progress: bool = True,
-    on_step: Callable[[int, int, float], None] | None = None,
+    global_shuffle: bool = False,
+    on_step: Callable[[int, int, float, float], None] | None = None,
 ) -> StageResult:
     """Train one stage without resetting the model, optimizer, or scheduler."""
 
@@ -178,7 +179,7 @@ def train_stage(
         tokenizer,
         max_length=max_length,
         batch_size=batch_size,
-        seed=train_seed + stage_index * 1000,
+        seed=None if global_shuffle else train_seed + stage_index * 1000,
     )
     losses: list[float] = []
     local_step = 0
@@ -206,7 +207,7 @@ def train_stage(
             recent_loss = float(np.mean(losses[-50:]))
             batches.set_postfix(loss=recent_loss, lr=learning_rate(state))
             if on_step is not None:
-                on_step(state.global_step, local_step, recent_loss)
+                on_step(state.global_step, local_step, recent_loss, float(np.mean(losses)))
                 model.train()
 
     return StageResult(

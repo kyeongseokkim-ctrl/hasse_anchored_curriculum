@@ -9,6 +9,7 @@ from hasse.eval import (
     ranking_metrics,
     score_items,
     score_pairs,
+    switch_metrics,
 )
 
 
@@ -53,6 +54,14 @@ def test_pair_accuracy_counts_ties_as_incorrect() -> None:
     assert metrics["pair_acc_gap_1"] == 1.0
     assert metrics["pair_acc_gap_2"] == 0.0
     assert metrics["num_pairs_gap_1"] == 1
+
+
+def test_switch_slopes_include_large_negative_margins() -> None:
+    scores = {("m", "a"): 0.0, ("m", "b"): 0.0, ("m", "c"): 1000.0}
+    metrics = switch_metrics(PAIRS, scores)
+    assert metrics["switch_slope_mean_gap_1"] == 0.5
+    assert metrics["switch_slope_mean_gap_2"] == 1.0
+    assert metrics["switch_margin_mean_gap_2"] == -1000.0
 
 
 def test_perfect_ranking_metrics_equal_one() -> None:

@@ -2,7 +2,12 @@ from pathlib import Path
 
 import pytest
 
-from hasse.config import ConfigError, EXPERIMENTS, load_config
+from hasse.config import ConfigError, EXPERIMENTS, ROOT, display_path, load_config
+
+
+def test_display_path_omits_machine_specific_parents():
+    assert display_path(ROOT / "runs" / "example") == "runs/example"
+    assert display_path(ROOT.parent / "private" / "ml-25m") == "ml-25m"
 
 
 def test_all_configs_load() -> None:

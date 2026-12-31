@@ -1,5 +1,7 @@
 name: aux
 branch_after: 2
+groups:
+  - order: [aux-unc, aux-mis, aux-rnd, aux-ext]
 schedule:
   planned_updates: 2971
   warmup_updates: 178

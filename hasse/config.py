@@ -18,6 +18,14 @@ class ConfigError(ValueError):
     """Raised when an experiment configuration is incomplete or inconsistent."""
 
 
+def display_path(path: Path) -> str:
+    """Keep project paths relative and omit private parents of external paths."""
+    resolved = path.resolve()
+    if resolved.is_relative_to(ROOT):
+        return resolved.relative_to(ROOT).as_posix()
+    return resolved.name or "."
+
+
 def _read(path: Path) -> dict[str, Any]:
     if not path.is_file():
         raise ConfigError(f"Missing configuration: {path}")
@@ -65,10 +73,27 @@ def _validate(name: str, config: dict[str, Any]) -> None:
     if not isinstance(prefix, list):
         raise ConfigError(f"{name}: prefix must be a list")
 
+    if "branch_after" in config or "groups" in config:
+        if not config.get("schedule"):
+            raise ConfigError(f"{name}: a branched experiment needs a fixed schedule")
+        if not prefix or config.get("branch_after") != len(prefix):
+            raise ConfigError(f"{name}: branch_after must match the shared prefix")
+        order = []
+        for group in config.get("groups", []):
+            if not isinstance(group, dict) or not isinstance(group.get("order"), list):
+                raise ConfigError(f"{name}: each group needs an ordered list of conditions")
+            if not group["order"] or not isinstance(group.get("reset_rng", False), bool):
+                raise ConfigError(f"{name}: invalid group order or reset_rng")
+            order.extend(group["order"])
+        if not all(isinstance(item, str) for item in order) or sorted(order) != sorted(condition_names):
+            raise ConfigError(f"{name}: groups must cover every condition exactly once")
+
     for condition in conditions:
         condition_stages = condition.get("stages")
         if not isinstance(condition_stages, list) or not condition_stages:
             raise ConfigError(f"{name}/{condition['name']}: stages must be non-empty")
+        if "groups" in config and len(condition_stages) != 1:
+            raise ConfigError(f"{name}: each branch must have exactly one final stage")
         stages = [*prefix, *condition_stages]
         for stage_index, stage in enumerate(stages, start=1):
             if not isinstance(stage, dict):

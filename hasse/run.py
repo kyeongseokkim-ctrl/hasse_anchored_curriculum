@@ -1,4 +1,4 @@
-"""Run one paper experiment condition for one matched seed cell."""
+"""Run a paper condition or its original group for one matched seed cell."""
 
 from __future__ import annotations
 
@@ -12,9 +12,9 @@ from typing import Any, Mapping
 
 import torch
 
-from .config import EXPERIMENTS, ROOT, load_config
+from .config import EXPERIMENTS, ROOT, display_path, load_config
 from .data import ITEMS_FILE, TEST_FILE, TRAIN_FILE, read_jsonl
-from .eval import evaluate, score_items, score_pairs
+from .eval import evaluate, score_items, score_pairs, switch_metrics
 from .model import load_model, save_model
 from .select import (
     Pair,
@@ -63,6 +63,15 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--device", default="auto")
     parser.add_argument("--local-files-only", action="store_true")
     parser.add_argument("--save-model", action="store_true")
+    modes = parser.add_mutually_exclusive_group()
+    modes.add_argument(
+        "--group", action="store_true",
+        help="Run and save the entire original group. --out is a runs root.",
+    )
+    modes.add_argument(
+        "--independent", action="store_true",
+        help="Skip predecessor branches for an independent comparison.",
+    )
     parser.add_argument("--overwrite", action="store_true")
     parser.add_argument("--no-progress", action="store_true")
     return parser.parse_args()
@@ -317,6 +326,22 @@ def evaluation_row(
     }
 
 
+def branch_order(
+    config: Mapping[str, Any], name: str, *, entire: bool = False, independent: bool = False
+) -> tuple[list[str], bool]:
+    """Return the historical order through the requested condition."""
+    for group in config.get("groups", []):
+        names = group["order"]
+        if name in names:
+            if independent:
+                return [name], False
+            stop = len(names) if entire else names.index(name) + 1
+            return names[:stop], group.get("reset_rng", False)
+    if entire or independent:
+        raise ValueError("--group and --independent require a branched experiment")
+    return [name], False
+
+
 def run(args: argparse.Namespace) -> Path:
     config = load_config(args.experiment)
     condition = find_condition(config, args.condition)
@@ -325,24 +350,28 @@ def run(args: argparse.Namespace) -> Path:
     if args.train_seed not in config["seeds"]["train"]:
         raise ValueError(f"Training seed {args.train_seed} is outside the paper grid")
 
-    data_dir = args.data_dir or ROOT / "data" / "movie" / f"d{args.data_seed}"
-    output = args.out or (
-        ROOT
-        / "runs"
-        / args.experiment
-        / args.condition
-        / f"d{args.data_seed}"
-        / f"t{args.train_seed}"
+    branched = bool(config.get("groups"))
+    order, reset_rng = branch_order(
+        config, args.condition, entire=args.group, independent=args.independent
     )
-    if output.exists() and any(output.iterdir()) and not args.overwrite:
-        raise FileExistsError(f"Output is not empty: {output}")
-    output.mkdir(parents=True, exist_ok=True)
+    data_dir = args.data_dir or ROOT / "data" / "movie" / f"d{args.data_seed}"
+    outputs = {}
+    for name in order if args.group else [args.condition]:
+        root = args.out if args.group and args.out else ROOT / "runs"
+        path = root / args.experiment / name / f"d{args.data_seed}" / f"t{args.train_seed}"
+        if not args.group and args.out:
+            path = args.out
+        if path.exists() and any(path.iterdir()) and not args.overwrite:
+            raise FileExistsError(f"Output is not empty: {path}")
+        outputs[name] = path
 
     items = read_jsonl(data_dir / ITEMS_FILE)
     texts = item_texts(items)
     source = read_jsonl(data_dir / TRAIN_FILE)
     test_pairs = read_jsonl(data_dir / TEST_FILE)
-    stage_definitions = [*config.get("prefix", []), *condition["stages"]]
+    stage_definitions = list(config.get("prefix", []))
+    if not branched:
+        stage_definitions.extend(condition["stages"])
     builder = PairBuilder(
         args.experiment,
         config,
@@ -351,18 +380,14 @@ def run(args: argparse.Namespace) -> Path:
         train_seed=args.train_seed,
     )
 
-    stages: list[Stage | None] = []
-    audits: list[dict[str, Any] | None] = []
+    stages: list[Stage] = []
+    audits: list[dict[str, Any]] = []
     used: list[Pair] = []
     for index, definition in enumerate(stage_definitions, start=1):
-        if needs_scores(definition):
-            stages.append(None)
-            audits.append(None)
-        else:
-            stage, audit = builder.stage(definition, stage_index=index, used=used)
-            stages.append(stage)
-            audits.append(audit)
-            used.extend(stage.pairs)
+        stage, audit = builder.stage(definition, stage_index=index, used=used)
+        stages.append(stage)
+        audits.append(audit)
+        used.extend(stage.pairs)
 
     train_options = config["train"]
     schedule = config.get("schedule")
@@ -370,11 +395,8 @@ def run(args: argparse.Namespace) -> Path:
         planned_updates = int(schedule["planned_updates"])
         warmup_updates = int(schedule["warmup_updates"])
     else:
-        if any(stage is None for stage in stages):
-            raise ValueError("A dynamic experiment must provide a fixed scheduler plan")
-        static_stages = [stage for stage in stages if stage is not None]
         planned_updates = count_updates(
-            static_stages,
+            stages,
             int(train_options["batch_size"]),
             int(train_options["epochs_per_stage"]),
         )
@@ -389,14 +411,14 @@ def run(args: argparse.Namespace) -> Path:
     )
     device = resolve_device(args.device)
     model.to(device)
-    state = make_state(
-        model,
+    plan = dict(
         learning_rate=float(train_options["learning_rate"]),
         weight_decay=float(train_options["weight_decay"]),
         planned_updates=planned_updates,
         warmup_updates=warmup_updates,
     )
 
+    state = make_state(model, **plan)
     eval_options = config["eval"]
     intermediate_count = min(int(eval_options["intermediate_pairs"]), len(test_pairs))
     intermediate_pairs = random.Random(args.train_seed + 2).sample(
@@ -405,11 +427,18 @@ def run(args: argparse.Namespace) -> Path:
     )
     progress = not args.no_progress
     history: list[dict[str, Any]] = []
-    branch_after = int(config.get("branch_after", 0))
-    branch_model: dict[str, torch.Tensor] | None = None
-    branch_optimizer: dict[str, Any] | None = None
-    branch_scheduler: dict[str, Any] | None = None
-    branch_step: int | None = None
+    current = order[0]
+    optimizer_start_step = None
+    stage_results: list[dict[str, Any]] = []
+
+    def training_scores():
+        train_ids = {str(row["movie_id"]) for row in source}
+        train_items = [row for row in items if str(row["movie_id"]) in train_ids]
+        return score_items(
+            model, tokenizer, train_items, device,
+            batch_size=int(train_options["score_batch_size"]),
+            max_length=int(model_options["max_length"]), progress=progress,
+        )
 
     def record(
         pairs: list[Pair],
@@ -433,10 +462,12 @@ def run(args: argparse.Namespace) -> Path:
             ranking=ranking,
             progress=progress,
         )
+        if current == "rnd-ext" and stage_index == 1 and event == "stage_end":
+            metrics.update(switch_metrics(source, training_scores()))
         row = evaluation_row(
             metrics,
             experiment=args.experiment,
-            condition=args.condition,
+            condition=current,
             data_seed=args.data_seed,
             train_seed=args.train_seed,
             stage=stage,
@@ -462,66 +493,17 @@ def run(args: argparse.Namespace) -> Path:
         ranking=True,
     )
 
-    stage_results: list[dict[str, Any]] = []
-    for index, definition in enumerate(stage_definitions, start=1):
-        stage = stages[index - 1]
-        if stage is None:
-            if builder.scored is None:
-                train_movie_ids = {str(row["movie_id"]) for row in source}
-                train_items = [
-                    row for row in items if str(row["movie_id"]) in train_movie_ids
-                ]
-                item_scores = score_items(
-                    model,
-                    tokenizer,
-                    train_items,
-                    device,
-                    batch_size=int(train_options["score_batch_size"]),
-                    max_length=int(model_options["max_length"]),
-                    progress=progress,
-                )
-                builder.attach_scores(score_pairs(source, item_scores))
-            stage, audit = builder.stage(definition, stage_index=index, used=used)
-            stages[index - 1] = stage
-            audits[index - 1] = audit
-            used.extend(stage.pairs)
-
-        if branch_after and index == branch_after + 1:
-            if (
-                branch_model is None
-                or branch_optimizer is None
-                or branch_scheduler is None
-                or branch_step is None
-            ):
-                raise RuntimeError("Curriculum branch state was not captured")
-            model.load_state_dict(branch_model)
-            model.to(device)
-            state = make_state(
-                model,
-                learning_rate=float(train_options["learning_rate"]),
-                weight_decay=float(train_options["weight_decay"]),
-                planned_updates=planned_updates,
-                warmup_updates=warmup_updates,
-                optimizer_state=branch_optimizer,
-                scheduler_state=branch_scheduler,
-                global_step=branch_step,
-            )
+    def fit(stage: Stage, index: int) -> None:
+        if index > 1:
             record(
-                test_pairs,
-                stage=stage.name,
-                stage_index=index,
-                stage_step=0,
-                event="stage_start",
-                train_pairs=len(stage.pairs),
-                loss=None,
-                ranking=True,
+                test_pairs, stage=stage.name, stage_index=index, stage_step=0,
+                event="stage_start", train_pairs=len(stage.pairs), loss=None, ranking=True,
             )
-
         every = int(eval_options["every_steps"])
         early_every = int(eval_options.get("early_every_steps", 0))
         early_until = int(eval_options.get("early_until_step", 0))
 
-        def on_step(global_step: int, local_step: int, recent_loss: float) -> None:
+        def on_step(global_step: int, local_step: int, recent_loss: float, mean_loss: float) -> None:
             regular = every > 0 and global_step % every == 0
             early = (
                 early_every > 0
@@ -547,7 +529,7 @@ def run(args: argparse.Namespace) -> Path:
                     stage_step=local_step,
                     event="early_end",
                     train_pairs=len(stage.pairs),
-                    loss=recent_loss,
+                    loss=mean_loss,
                     ranking=True,
                 )
 
@@ -565,6 +547,7 @@ def run(args: argparse.Namespace) -> Path:
             passes=int(train_options["epochs_per_stage"]),
             gradient_clip=float(train_options["gradient_clip"]),
             progress=progress,
+            global_shuffle=args.experiment == "scratch",
             on_step=on_step,
         )
         record(
@@ -586,51 +569,92 @@ def run(args: argparse.Namespace) -> Path:
                 "global_step": result.global_step,
             }
         )
-        if branch_after and index == branch_after:
-            branch_model = {
-                name: value.detach().cpu().clone()
-                for name, value in model.state_dict().items()
-            }
-            branch_optimizer = copy.deepcopy(state.optimizer.state_dict())
-            branch_scheduler = copy.deepcopy(state.scheduler.state_dict())
-            branch_step = state.global_step
 
-    summary = {
-        "experiment": args.experiment,
-        "condition": args.condition,
-        "data_seed": args.data_seed,
-        "train_seed": args.train_seed,
-        "data_dir": str(data_dir),
-        "output": str(output),
-        "device": str(device),
-        "model": model_options,
-        "train": train_options,
-        "planned_updates": planned_updates,
-        "warmup_updates": warmup_updates,
-        "actual_updates": state.global_step,
-        "stages": stage_results,
-        "selections": [
-            {**audit, "sha256": pair_digest(stage.pairs)}
-            for stage, audit in zip(stages, audits)
-            if stage is not None and audit is not None
-        ],
-    }
-    (output / "metrics.json").write_text(
-        json.dumps(history, indent=2) + "\n",
-        encoding="utf-8",
-    )
-    (output / "run.json").write_text(
-        json.dumps(summary, indent=2) + "\n",
-        encoding="utf-8",
-    )
-    if args.save_model:
-        save_model(model, tokenizer, output / "model")
-    return output
+    def write_result(output: Path) -> None:
+        output.mkdir(parents=True, exist_ok=True)
+        summary = {
+            "experiment": args.experiment,
+            "condition": current,
+            "independent": args.independent,
+            "shuffle": "global" if args.experiment == "scratch" else "stage_seed",
+            "branch_order": order[:order.index(current) + 1] if branched else [],
+            "reset_rng": reset_rng,
+            "optimizer_start_step": optimizer_start_step,
+            "data_seed": args.data_seed,
+            "train_seed": args.train_seed,
+            "data_dir": display_path(data_dir),
+            "output": display_path(output),
+            "device": str(device),
+            "model": model_options,
+            "train": train_options,
+            "planned_updates": planned_updates,
+            "warmup_updates": warmup_updates,
+            "actual_updates": state.global_step,
+            "stages": stage_results,
+            "selections": [
+                {**audit, "sha256": pair_digest(stage.pairs)}
+                for stage, audit in zip(stages, audits)
+            ],
+        }
+        (output / "metrics.json").write_text(
+            json.dumps(history, indent=2) + "\n",
+            encoding="utf-8",
+        )
+        (output / "run.json").write_text(
+            json.dumps(summary, indent=2) + "\n",
+            encoding="utf-8",
+        )
+        if args.save_model:
+            save_model(model, tokenizer, output / "model")
+
+    for index, stage in enumerate(stages, 1):
+        fit(stage, index)
+
+    if not branched:
+        write_result(outputs[current])
+        return outputs[current]
+
+    if any(needs_scores(find_condition(config, name)["stages"][0]) for name in order):
+        builder.attach_scores(score_pairs(source, training_scores()))
+
+    # Each original process had one warm snapshot. Model weights, scheduler
+    # and reported step rewind. AdamW moments and counters continue in order.
+    warm_weights = {k: v.detach().cpu().clone() for k, v in model.state_dict().items()}
+    warm_schedule = copy.deepcopy(state.scheduler.state_dict())
+    warm_step = state.global_step
+    warm_history = history.copy()
+    warm_rng = torch.get_rng_state()
+    cuda_rng = torch.cuda.get_rng_state(device) if device.type == "cuda" else None
+    index = len(stages) + 1
+
+    for current in order:
+        definition = find_condition(config, current)["stages"][0]
+        stage, audit = builder.stage(definition, stage_index=index, used=used)
+        stages[index - 1:] = [stage]
+        audits[index - 1:] = [audit]
+        stage_results[index - 1:] = []
+        history = [dict(row, condition=current) for row in warm_history]
+        model.load_state_dict(warm_weights)
+        # Explicitly carry the preceding branch's state, without depending
+        # on PyTorch sharing tensor storage between optimizers.
+        state = make_state(
+            model, **plan, optimizer_state=state.optimizer.state_dict(),
+            scheduler_state=warm_schedule, global_step=warm_step,
+        )
+        optimizer_start_step = int(next(iter(state.optimizer.state.values()))["step"])
+        if reset_rng:
+            torch.set_rng_state(warm_rng)
+            if cuda_rng is not None:
+                torch.cuda.set_rng_state(cuda_rng, device)
+        fit(stage, index)
+        if current in outputs:
+            write_result(outputs[current])
+    return outputs[args.condition]
 
 
 def main() -> None:
     output = run(parse_args())
-    print(f"complete: {output}", flush=True)
+    print(f"complete: {display_path(output)}", flush=True)
 
 
 if __name__ == "__main__":

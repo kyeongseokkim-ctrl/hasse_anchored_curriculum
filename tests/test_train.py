@@ -78,6 +78,23 @@ def test_update_count_uses_complete_final_batch() -> None:
     assert count_updates([Stage("a", PAIRS * 3)], batch_size=4) == 2
 
 
+def test_scratch_uses_global_shuffle_after_initialization() -> None:
+    with torch.random.fork_rng(devices=[]):
+        torch.manual_seed(41)
+        torch.rand(17)
+        before = torch.get_rng_state()
+        loader = make_loader(
+            Stage("scratch", PAIRS * 10), item_texts(ITEMS), TinyTokenizer(),
+            max_length=8, batch_size=4, seed=None,
+        )
+        actual = [batch["input_ids"].tolist() for batch in loader]
+        torch.set_rng_state(before)
+        reference = torch.utils.data.DataLoader(
+            loader.dataset, batch_size=4, shuffle=True, collate_fn=loader.collate_fn,
+        )
+        assert actual == [batch["input_ids"].tolist() for batch in reference]
+
+
 def test_optimizer_and_scheduler_continue_between_stages() -> None:
     model = TinyModel()
     stages = [Stage("first", PAIRS), Stage("second", PAIRS)]

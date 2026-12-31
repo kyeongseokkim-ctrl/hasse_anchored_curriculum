@@ -14,7 +14,7 @@ from typing import Any, Iterable
 
 import numpy as np
 
-from .config import ROOT, load_config
+from .config import ROOT, display_path, load_config
 
 
 ITEMS_FILE = "items.jsonl"
@@ -297,7 +297,7 @@ def build(
     test_gap_counts = Counter(str(row["tier_gap"]) for row in test_pairs)
     metadata: dict[str, Any] = {
         "schema": 1,
-        "source": str(source.resolve()),
+        "source": display_path(source),
         "seed": seed,
         **options,
         "train_movie_ids": train_movie_ids,
@@ -347,7 +347,7 @@ def main() -> None:
         metadata = build(args.source, output, seed=seed, options=options, overwrite=args.overwrite)
         print(
             f"d{seed}: {metadata['counts']['train_pairs']:,} train, "
-            f"{metadata['counts']['test_pairs']:,} test pairs -> {output}",
+            f"{metadata['counts']['test_pairs']:,} test pairs -> {display_path(output)}",
             flush=True,
         )
 
